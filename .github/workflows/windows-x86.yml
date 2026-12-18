@@ -1,0 +1,37 @@
+name: Windows x86
+on:
+  push:
+    branches: [v2-dev]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: i686-pc-windows-msvc
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm tauri build --target i686-pc-windows-msvc --no-bundle
+      - shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force release | Out-Null
+          Copy-Item target/i686-pc-windows-msvc/release/chatgpt.exe release/ChatGPT-x86.exe
+          & "$env:WINDIR/Microsoft.NET/Framework/v4.0.30319/csc.exe" /nologo /target:winexe /platform:x86 /codepage:65001 /r:System.Windows.Forms.dll /r:System.Drawing.dll /out:release/ABCInput.exe native/ABCInput.cs
+          if ($LASTEXITCODE -ne 0) { throw "Native input compilation failed" }
+          Get-ChildItem release/*.exe | ForEach-Object {
+            $bytes = [IO.File]::ReadAllBytes($_.FullName)
+            $pe = [BitConverter]::ToInt32($bytes,60)
+            if ([BitConverter]::ToUInt16($bytes,$pe+4) -ne 0x14c) { throw "Not x86: $_" }
+          }
+          Get-ChildItem release/*.exe | Get-FileHash -Algorithm SHA256 | Format-Table -AutoSize | Out-String | Set-Content release/SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChatGPT-x86-0.0.1
+          path: release/

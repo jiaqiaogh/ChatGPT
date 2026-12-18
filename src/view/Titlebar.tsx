@@ -87,6 +87,10 @@ export default function Titlebar() {
   };
 
   const handleAsk = () => {
+    if (info.platform === 'windows') {
+      invoke('open_native_abc').catch(error => window.alert(String(error)));
+      return;
+    }
     setEnableAsk(!enableAsk);
     invoke('set_view_ask', { enabled: !enableAsk });
   };
@@ -161,6 +165,7 @@ export default function Titlebar() {
         />
         <ReloadIcon action onClick={handleRefresh} />
         <AskIcon
+          title={info.platform === 'windows' ? '智能ABC (x86)' : 'Ask'}
           action
           onClick={handleAsk}
           className={clsx({

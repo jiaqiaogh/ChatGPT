@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod core;
+mod native_abc;
 use core::{cmd, setup, window};
 
 fn main() {
@@ -10,6 +11,7 @@ fn main() {
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
+            native_abc::open_native_abc,
             cmd::view_reload,
             cmd::view_url,
             cmd::view_go_forward,
