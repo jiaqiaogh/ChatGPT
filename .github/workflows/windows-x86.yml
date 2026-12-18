@@ -23,7 +23,9 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force release | Out-Null
           Copy-Item target/i686-pc-windows-msvc/release/chatgpt.exe release/ChatGPT-x86.exe
-          & "$env:WINDIR/Microsoft.NET/Framework/v4.0.30319/csc.exe" /nologo /target:winexe /platform:x86 /codepage:65001 /r:System.Windows.Forms.dll /r:System.Drawing.dll /out:release/ABCInput.exe native/ABCInput.cs
+          $source = (Resolve-Path 'native\ABCInput.cs').Path
+          $output = Join-Path (Resolve-Path 'release').Path 'ABCInput.exe'
+          & "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x86 /codepage:65001 /r:System.Windows.Forms.dll /r:System.Drawing.dll "/out:$output" "$source"
           if ($LASTEXITCODE -ne 0) { throw "Native input compilation failed" }
           Get-ChildItem release/*.exe | ForEach-Object {
             $bytes = [IO.File]::ReadAllBytes($_.FullName)
@@ -33,5 +35,5 @@ jobs:
           Get-ChildItem release/*.exe | Get-FileHash -Algorithm SHA256 | Format-Table -AutoSize | Out-String | Set-Content release/SHA256.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: ChatGPT-x86-0.0.1
+          name: ChatGPT-x86-0.0.2
           path: release/
